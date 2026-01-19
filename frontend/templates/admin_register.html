@@ -1,0 +1,141 @@
+{% load static %}
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Register Admin</title>
+
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+      background: #f9f9f9;
+      padding: 20px;
+      color: #333;
+    }
+
+    nav {
+      background: #004080;
+      padding: 12px 24px;
+      border-radius: 8px;
+      margin-bottom: 30px;
+    }
+
+    nav ul {
+      list-style: none;
+      display: flex;
+      justify-content: flex-end;
+      gap: 20px;
+    }
+
+    nav a { color: #fff; text-decoration: none; }
+
+    main {
+      max-width: 500px;
+      margin: auto;
+      background: #fff;
+      padding: 30px;
+      border-radius: 10px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.05);
+    }
+
+    h1 {
+      text-align: center;
+      margin-bottom: 20px;
+      color: #004080;
+    }
+
+    label {
+      display: block;
+      margin-top: 15px;
+      font-weight: 500;
+    }
+
+    input {
+      width: 100%;
+      padding: 10px;
+      margin-top: 6px;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+      font-size: 14px;
+    }
+
+    button {
+      width: 100%;
+      margin-top: 25px;
+      padding: 12px;
+      background: #004080;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      font-size: 16px;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background: #003060;
+    }
+
+    .errors {
+      background: #ffe6e6;
+      border: 1px solid #ff9999;
+      padding: 12px;
+      border-radius: 6px;
+      margin-bottom: 20px;
+      color: #900;
+      font-size: 14px;
+    }
+
+    .errors ul {
+      padding-left: 20px;
+    }
+  </style>
+</head>
+
+<body>
+
+<nav>
+  <ul>
+    <li><a href="{% url 'admin-dashboard' %}">Dashboard</a></li>
+    <li><a href="{% url 'logout-html' %}">Logout</a></li>
+  </ul>
+</nav>
+
+<main>
+  <h1>Register New Admin</h1>
+
+  {% if errors %}
+    <div class="errors">
+      <ul>
+        {% for field, field_errors in errors.items %}
+          {% for error in field_errors %}
+            <li><strong>{{ field }}:</strong> {{ error }}</li>
+          {% endfor %}
+        {% endfor %}
+      </ul>
+    </div>
+  {% endif %}
+
+  <form method="POST">
+    {% csrf_token %}
+
+    <label>Username</label>
+    <input type="text" name="username" required>
+
+    <label>Email</label>
+    <input type="email" name="email" required>
+
+    <label>Password</label>
+    <input type="password" name="password" required>
+
+    <label>Confirm Password</label>
+    <input type="password" name="password2" required>
+
+    <button type="submit">Create Admin</button>
+  </form>
+</main>
+
+</body>
+</html>

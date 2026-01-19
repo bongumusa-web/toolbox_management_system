@@ -1,0 +1,322 @@
+/* ===================================================== */
+/* Base Reset & Global Settings */
+/* ===================================================== */
+
+*,
+*::before,
+*::after {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html {
+  font-size: 16px;
+}
+
+body {
+  font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+  line-height: 1.6;
+  color: #333;
+  background-color: #f9f9f9;
+  padding: 20px;
+}
+
+/* ===================================================== */
+/* Typography */
+/* ===================================================== */
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  color: #222;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+}
+
+h1 {
+  font-size: 2.4rem;
+  margin-bottom: 20px;
+}
+
+h2 {
+  font-size: 2rem;
+  margin-bottom: 16px;
+}
+
+p {
+  color: #555;
+  margin-bottom: 1rem;
+}
+
+/* ===================================================== */
+/* Navigation */
+/* ===================================================== */
+
+nav {
+  background-color: #004080;
+  padding: 12px 24px;
+  border-radius: 8px;
+  margin-bottom: 30px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 1000;
+}
+
+main.tools-page {
+  margin-top: 120px; /* nav height */
+}
+
+
+nav ul {
+  list-style: none;
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+
+nav ul li {
+  color: #fff;
+  font-weight: 600;
+}
+
+nav ul li a {
+  color: #fff;
+  text-decoration: none;
+  padding: 6px 12px;
+  border-radius: 4px;
+  transition: background-color 0.25s ease;
+}
+
+nav ul li a:hover,
+nav ul li a:focus {
+  background-color: #0066cc;
+}
+
+#username-display {
+  font-style: italic;
+  color: #cce0ff;
+}
+
+/* ===================================================== */
+/* Layout */
+/* ===================================================== */
+
+/*main {
+  width: 100%;
+  overflow: auto;
+
+}*/
+
+/* ===================================================== */
+/* Forms (Login / Register / Generic Forms) */
+/* ===================================================== */
+
+form,
+.register-container {
+  max-width: 420px;
+  margin: 0 auto 2rem auto;
+  padding: 24px;
+  background-color: #fff;
+  border-radius: 10px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+form label {
+  display: block;
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+
+form input,
+form select {
+  width: 100%;
+  padding: 10px 12px;
+  margin-bottom: 12px;
+  border-radius: 6px;
+  border: 1.5px solid #ccc;
+  font-size: 1rem;
+}
+
+form input:focus,
+form select:focus {
+  border-color: #004080;
+  outline: none;
+  box-shadow: 0 0 5px rgba(0, 64, 128, 0.4);
+}
+
+form button {
+  width: 100%;
+  padding: 12px;
+  background-color: #004080;
+  color: #fff;
+  font-size: 1.05rem;
+  font-weight: 700;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background-color 0.25s ease;
+}
+
+form button:hover {
+  background-color: #0066cc;
+}
+
+/* Message feedback */
+#message {
+  margin-top: 10px;
+  font-weight: 600;
+  color: #cc0000;
+}
+
+/* ===================================================== */
+/* Borrower Tools Page */
+/* ===================================================== */
+
+.tools-page {
+  max-width: 1200px;
+  margin-top: 100px;
+  padding: 40px 30px 20px;
+  overflow: auto;
+  display: flow-root;
+}
+
+
+.tools-title {
+  margin-bottom: 20px;
+}
+
+.tools-search {
+  display: block;
+  margin: 0 auto 20px;
+  width: 320px;
+  padding: 10px 12px;
+  border-radius: 6px;
+  border: 1.5px solid #ccc;
+}
+
+.tools-search:focus {
+  border-color: #004080;
+  outline: none;
+}
+
+.tools-table-container {
+  display: flex;
+  justify-content: center;
+}
+
+.tools-table {
+  width: 100%;
+  max-width: 1000px;
+  border-collapse: collapse;
+  background-color: #fff;
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.08);
+}
+
+.tools-table th,
+.tools-table td {
+  padding: 12px 14px;
+  border-bottom: 1px solid #e0e0e0;
+  text-align: left;
+  font-size: 0.95rem;
+}
+
+.tools-table th {
+  background-color: #004080;
+  color: #fff;
+}
+
+.tools-table tbody tr:nth-child(even) {
+  background-color: #f5f8fc;
+}
+
+.tools-table button {
+  padding: 6px 12px;
+  border-radius: 4px;
+  border: none;
+  background-color: #ccc;
+  color: #555;
+  cursor: not-allowed;
+}
+
+.tools-table button.enabled {
+  background-color: #004080;
+  color: #fff;
+  cursor: pointer;
+}
+
+/* ===================================================== */
+/* Logout Page */
+/* ===================================================== */
+
+.logout-page {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 60vh;
+  text-align: center;
+  gap: 20px;
+}
+
+.logout-page .icon-container {
+  width: 100px;
+  height: 100px;
+  border-radius: 50%;
+  background-color: #28a745;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 0 12px rgba(40, 167, 69, 0.6);
+}
+
+.logout-page .icon-container i {
+  color: #fff;
+  font-size: 48px;
+}
+
+/* ===================================================== */
+/* Responsive */
+/* ===================================================== */
+
+@media (max-width: 768px) {
+  body {
+    padding: 10px;
+  }
+
+  nav ul {
+    justify-content: center;
+  }
+
+  .tools-search {
+    width: 100%;
+  }
+
+  .tools-page {
+    padding: 15px;
+  }
+}
+
+@media (max-width: 480px) {
+  nav ul {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  nav ul li a {
+    text-align: center;
+    padding: 10px;
+  }
+}

@@ -1,0 +1,147 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Borrower Profile</title>
+  <style>
+    * { margin:0; padding:0; box-sizing:border-box; }
+    body { font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif; background: #f9f9f9; color:#333; padding:20px; }
+    nav { background: #004080; padding:12px 24px; border-radius:8px; margin-bottom:30px; }
+    nav ul { list-style:none; display:flex; justify-content:flex-end; gap:20px; flex-wrap:wrap; }
+    nav ul li a { color:#fff; text-decoration:none; padding:6px 12px; border-radius:4px; }
+    #username-display { font-style:italic; color:#cce0ff; }
+
+    main { max-width:900px; margin:0 auto; }
+    h1 { text-align:center; margin-bottom:20px; }
+
+    section { background: #fff; padding: 16px; margin-bottom: 20px; border-radius: 8px; }
+    h2 { margin-bottom: 12px; }
+
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; background:#fff; border-radius:8px; overflow:hidden; }
+    th, td { padding: 12px; border-bottom:1px solid #e0e0e0; text-align:left; }
+    th { background:#004080; color:#fff; }
+
+    .status { font-weight:bold; }
+    .pending { color: #d39e00; }
+    .approved { color: #28a745; }
+    .returned { color: #004080; }
+  </style>
+</head>
+<body>
+
+<nav>
+  <ul>
+    <li><a href="{% url 'index-html' %}">Available Tools</a></li>
+    <li><a href="{% url 'borrower-cart' %}">Cart</a></li>
+    
+    <li><a href="{% url 'profile-html' %}">Profile</a></li>
+    <li><a href="{% url 'logout-html' %}">Logout</a></li>
+    <li id="username-display">User: Guest</li>
+  </ul>
+</nav>
+
+<main>
+  <h1>Profile</h1>
+
+  <!-- User Info -->
+  <section id="user-info">
+    <h2>User Information</h2>
+    <p>Loading...</p>
+  </section>
+
+  <!-- Borrowed Tools -->
+  <section>
+    <h2>Borrow History</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Tool</th>
+          <th>Quantity</th>
+          <th>Status</th>
+          <th>Approved Date</th>
+          <th>Returned Date</th>
+        </tr>
+      </thead>
+      <tbody id="borrow-table-body">
+        <tr>
+          <td colspan="5" style="text-align:center">Loading borrow history...</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+</main>
+
+<script>
+async function loadProfile() {
+  try {
+    const res = await fetch('/api/profile/borrower/', {
+      credentials: 'include'
+    });
+
+    if (!res.ok) throw new Error('Failed to load profile');
+
+    const data = await res.json();
+
+    // User info
+    document.getElementById('username-display').textContent =
+      `User: ${data.user_info.username}`;
+
+    document.getElementById('user-info').innerHTML = `
+      <h2>User Information</h2>
+      <p><strong>Username:</strong> ${data.user_info.username}</p>
+      <p><strong>Email:</strong> ${data.user_info.email}</p>
+      <p><strong>Role:</strong> ${data.user_info.role}</p>
+    `;
+
+    const tbody = document.getElementById('borrow-table-body');
+    tbody.innerHTML = '';
+
+    if (!data.borrow_history.length) {
+      tbody.innerHTML = `
+        <tr>
+          <td colspan="5" style="text-align:center">
+            No borrow history found.
+          </td>
+        </tr>
+      `;
+      return;
+    }
+
+    // 🔥 FLATTEN ALL BORROW REQUESTS INTO TABLE ROWS
+    data.borrow_history.forEach(request => {
+      request.items.forEach(item => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${item.tool_name}</td>
+          <td>${item.quantity}</td>
+          <td class="status ${request.status}">
+            ${request.status.toUpperCase()}
+          </td>
+          <td>
+            ${request.approved_at
+              ? new Date(request.approved_at).toLocaleDateString()
+              : '—'}
+          </td>
+          <td>
+            ${request.returned_at
+              ? new Date(request.returned_at).toLocaleDateString()
+              : '—'}
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    });
+
+  } catch (err) {
+    console.error(err);
+    alert('Session expired. Please login again.');
+    window.location.href = "{% url 'login-html' %}";
+  }
+}
+
+document.addEventListener('DOMContentLoaded', loadProfile);
+</script>
+
+</body>
+</html>

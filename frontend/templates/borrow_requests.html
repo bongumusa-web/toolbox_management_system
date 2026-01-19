@@ -1,0 +1,282 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Borrow Requests</title>
+
+<style>
+  body {
+    font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+    background: #f9f9f9;
+    padding: 20px;
+    color: #333;
+  }
+
+  nav {
+    background: #004080;
+    padding: 12px 24px;
+    border-radius: 8px;
+    margin-bottom: 25px;
+  }
+
+  nav ul {
+    list-style: none;
+    display: flex;
+    justify-content: flex-end;
+    gap: 20px;
+  }
+
+  nav a {
+    color: #fff;
+    text-decoration: none;
+  }
+
+  main {
+    max-width: 1200px;
+    margin: auto;
+  }
+
+  h1 {
+    text-align: center;
+    margin-bottom: 25px;
+  }
+
+  section {
+    background: #fff;
+    padding: 20px;
+    border-radius: 10px;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.05);
+  }
+
+  /* ===== Table ===== */
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 10px;
+  }
+
+  th, td {
+    padding: 12px;
+    border-bottom: 1px solid #ddd;
+    vertical-align: top;
+  }
+
+  th {
+    background: #004080;
+    color: white;
+    text-align: left;
+  }
+
+  /* ===== Status badges ===== */
+  .status {
+    padding: 6px 12px;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: 600;
+    display: inline-block;
+  }
+
+  .pending {
+    background: #f1c40f;
+    color: #000;
+  }
+
+  .approved {
+    background: #3498db;
+    color: #fff;
+  }
+
+  .returned {
+    background: #2ecc71;
+    color: #fff;
+  }
+
+  /* ===== Tool list ===== */
+  .tools-list {
+    padding-left: 18px;
+    margin: 0;
+  }
+
+  .tools-list li {
+    margin-bottom: 4px;
+  }
+
+  /* ===== Actions ===== */
+  .actions button {
+    padding: 7px 14px;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 14px;
+    margin-right: 6px;
+  }
+
+  .approve {
+    background: #004080;
+    color: white;
+  }
+
+  .return {
+    background: #2c7a4b;
+    color: white;
+  }
+
+  .actions button:hover {
+    opacity: 0.9;
+  }
+
+  /* ===== Responsive ===== */
+  @media (max-width: 900px) {
+    table, thead, tbody, th, td, tr {
+      display: block;
+    }
+
+    th {
+      display: none;
+    }
+
+    tr {
+      margin-bottom: 20px;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      padding: 10px;
+    }
+
+    td {
+      border: none;
+      padding: 8px 0;
+    }
+  }
+</style>
+</head>
+
+<body>
+
+<nav>
+  <ul>
+    <li><a href="{% url 'admin-dashboard' %}">Dashboard</a></li>
+    <li><a href="{% url 'logout-html' %}">Logout</a></li>
+  </ul>
+</nav>
+
+<main>
+<h1>Borrow Requests</h1>
+
+<section>
+  <table>
+    <thead>
+      <tr>
+        <th>Borrower</th>
+        <th>Tools</th>
+        <th>Status</th>
+        <th>Requested</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody id="requests-body"></tbody>
+  </table>
+</section>
+
+<input type="hidden" id="csrf-token" value="{{ csrf_token }}">
+</main>
+
+<script>
+function getCSRFToken() {
+  return document.getElementById('csrf-token').value;
+}
+
+function formatDate(dateStr) {
+  return new Date(dateStr).toLocaleString();
+}
+
+async function loadRequests() {
+  const res = await fetch('/api/borrow_requests/', {
+    credentials: 'same-origin'
+  });
+
+  let requests = await res.json();
+
+  // Newest first
+  requests.sort(
+    (a, b) => new Date(b.requested_at) - new Date(a.requested_at)
+  );
+
+  const tbody = document.getElementById('requests-body');
+  tbody.innerHTML = '';
+
+  requests.forEach(req => {
+    const toolsHtml = req.items.map(
+      i => `<li>${i.tool_name} (x${i.quantity})</li>`
+    ).join('');
+
+    let statusClass = req.status;
+    let actionButtons = '';
+
+    if (req.status === 'pending') {
+      actionButtons = `
+        <button class="approve" onclick="approveRequest(${req.id})">
+          Approve
+        </button>
+      `;
+    }
+
+    if (req.status === 'approved') {
+      actionButtons = `
+        <button class="return" onclick="markReturned(${req.id})">
+          Mark Returned
+        </button>
+      `;
+    }
+
+    tbody.innerHTML += `
+      <tr>
+        <td><strong>${req.borrower_name}</strong></td>
+        <td>
+          <ul class="tools-list">${toolsHtml}</ul>
+        </td>
+        <td>
+          <span class="status ${statusClass}">
+            ${req.status.toUpperCase()}
+          </span>
+        </td>
+        <td>${formatDate(req.requested_at)}</td>
+        <td class="actions">${actionButtons}</td>
+      </tr>
+    `;
+  });
+}
+
+async function approveRequest(id) {
+  if (!confirm('Approve this borrow request?')) return;
+
+  await fetch(`/api/borrow_requests/${id}/approve/`, {
+    method: 'POST',
+    headers: {
+      'X-CSRFToken': getCSRFToken()
+    },
+    credentials: 'same-origin'
+  });
+
+  loadRequests();
+}
+
+async function markReturned(id) {
+  if (!confirm('Mark this request as returned?')) return;
+
+  await fetch(`/api/borrow_requests/${id}/mark_returned/`, {
+    method: 'POST',
+    headers: {
+      'X-CSRFToken': getCSRFToken()
+    },
+    credentials: 'same-origin'
+  });
+
+  loadRequests();
+}
+
+window.addEventListener('DOMContentLoaded', loadRequests);
+</script>
+
+</body>
+</html>

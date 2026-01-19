@@ -1,0 +1,292 @@
+{% load static %}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Register</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <style>
+    /* ===================== */
+    /* Reset & Base */
+    /* ===================== */
+    *,
+    *::before,
+    *::after {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+      background-color: #f9f9f9;
+      color: #333;
+      line-height: 1.6;
+      padding: 20px;
+    }
+
+    h2 {
+      text-align: center;
+      margin: 120px 0 20px;
+      color: #222;
+    }
+
+    /* ===================== */
+    /* Navigation */
+    /* ===================== */
+    nav {
+      background-color: #004080;
+      padding: 12px 24px;
+      border-radius: 8px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 1000;
+    }
+
+    nav ul {
+      list-style: none;
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      gap: 20px;
+      flex-wrap: wrap;
+    }
+
+    nav ul li a {
+      color: #fff;
+      text-decoration: none;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 4px;
+      transition: background-color 0.25s ease;
+    }
+
+    nav ul li a:hover {
+      background-color: #0066cc;
+    }
+
+    /* ===================== */
+    /* Register Form */
+    /* ===================== */
+    .register-container {
+      max-width: 420px;
+      margin: 0 auto 2rem;
+      padding: 24px;
+      background-color: #fff;
+      border-radius: 10px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    }
+
+    form label {
+      display: block;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+
+    form input {
+      width: 100%;
+      padding: 10px 12px;
+      margin-bottom: 14px;
+      border-radius: 6px;
+      border: 1.5px solid #ccc;
+      font-size: 1rem;
+    }
+
+    form input:focus {
+      border-color: #004080;
+      outline: none;
+      box-shadow: 0 0 5px rgba(0, 64, 128, 0.4);
+    }
+
+    form ul {
+      margin: 0 0 14px 18px;
+      padding-left: 10px;
+      color: #555;
+      font-size: 0.9rem;
+    }
+
+    form button {
+      width: 100%;
+      padding: 12px;
+      background-color: #004080;
+      color: #fff;
+      font-size: 1.05rem;
+      font-weight: 700;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: background-color 0.25s ease;
+    }
+
+    form button:hover {
+      background-color: #0066cc;
+    }
+
+    #message {
+      margin-top: 15px;
+      font-weight: 600;
+      text-align: center;
+      color: #cc0000;
+    }
+
+    /* ===================== */
+    /* Responsive */
+    /* ===================== */
+    @media (max-width: 768px) {
+      body {
+        padding: 10px;
+      }
+
+      nav ul {
+        justify-content: center;
+      }
+
+      h2 {
+        margin-top: 110px;
+      }
+
+      .register-container {
+        padding: 20px;
+      }
+    }
+
+    @media (max-width: 480px) {
+      nav ul {
+        flex-direction: column;
+        align-items: stretch;
+      }
+
+      nav ul li a {
+        text-align: center;
+        padding: 10px;
+      }
+
+      h2 {
+        margin-top: 140px;
+      }
+
+      .register-container {
+        padding: 18px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <nav>
+    <ul>
+      <li><a href="{% url 'login-html' %}">Login</a></li>
+      <li><a href="{% url 'register-html' %}">Register</a></li>
+    </ul>
+  </nav>
+
+  <h2>Register</h2>
+
+  <div class="register-container">
+    <form id="registerForm">
+      <label>
+        Username:
+        <input type="text" id="username" required />
+      </label>
+
+      <label>
+        Email:
+        <input type="email" id="email" required />
+      </label>
+
+      <label>
+        Password:
+        <input type="password" id="password" required />
+      </label>
+
+      <ul>
+        <li>At least 8 characters</li>
+        <li>At least one uppercase letter</li>
+        <li>At least one lowercase letter</li>
+        <li>At least one number</li>
+        <li>At least one special character (!@#$%^&*)</li>
+      </ul>
+
+      <label>
+        Confirm Password:
+        <input type="password" id="password2" required />
+      </label>
+
+      <button type="submit">Register</button>
+    </form>
+
+    <div id="message"></div>
+  </div>
+
+  <!-- ================= SCRIPTS ================= -->
+  <script>
+    function getCookie(name) {
+      let cookieValue = null;
+      if (document.cookie && document.cookie !== '') {
+        const cookies = document.cookie.split(';');
+        for (let i = 0; i < cookies.length; i++) {
+          const cookie = cookies[i].trim();
+          if (cookie.substring(0, name.length + 1) === (name + '=')) {
+            cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+            break;
+          }
+        }
+      }
+      return cookieValue;
+    }
+
+    document.getElementById('registerForm').addEventListener('submit', async function (e) {
+      e.preventDefault();
+
+      const username = document.getElementById('username').value.trim();
+      const email = document.getElementById('email').value.trim();
+      const password = document.getElementById('password').value;
+      const password2 = document.getElementById('password2').value;
+      const messageDiv = document.getElementById('message');
+
+      if (password !== password2) {
+        messageDiv.textContent = 'Passwords do not match.';
+        return;
+      }
+
+      const csrftoken = getCookie('csrftoken');
+
+      try {
+        const response = await fetch('/api/auth/register/', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': csrftoken
+          },
+          body: JSON.stringify({ username, email, password, password2 })
+        });
+
+        if (response.ok) {
+          messageDiv.style.color = '#28a745';
+          messageDiv.textContent =
+            'Registration successful! Redirecting to login...';
+
+          setTimeout(() => {
+            window.location.href = "{% url 'login-html' %}";
+          }, 2000);
+        } else {
+          const errorData = await response.json();
+          let messages = [];
+          for (const key in errorData) {
+            messages.push(`${key}: ${errorData[key].join(' ')}`);
+          }
+          messageDiv.textContent = messages.join(' ');
+        }
+      } catch (error) {
+        messageDiv.textContent = 'Error connecting to server.';
+      }
+    });
+  </script>
+
+</body>
+</html>

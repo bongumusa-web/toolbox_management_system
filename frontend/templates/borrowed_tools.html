@@ -1,0 +1,81 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Borrowed Tools - Admin</title>
+  <link rel="stylesheet" href="{% static 'css/styles.css' %}" />
+</head>
+<body>
+
+  <!-- Navigation bar -->
+  <nav>
+    <ul>
+      <li><a href="admin_dashboard.html">Dashboard</a></li>
+      <li><a href="borrow_requests.html">Borrow Requests</a></li>
+      <li><a href="borrowed_tools.html">Borrowed Tools</a></li>
+      <li><a href="admin_profile.html">Profile</a></li>
+      <li><a href="logout.html">Logout</a></li>
+      <li>User: <span id="username-display">Admin</span></li>
+    </ul>
+  </nav>
+
+  <!-- Main content -->
+  <main>
+    <h1>All Borrowed Tools</h1>
+    <p>View all tools currently borrowed by users.</p>
+
+    <div id="borrowed-tools-list">
+      <p>Loading borrowed tools...</p>
+    </div>
+  </main>
+
+  <script>
+    document.getElementById('username-display').textContent = localStorage.getItem('username') || 'Admin';
+
+    async function loadBorrowedTools() {
+      const token = localStorage.getItem('token');
+      if (!token) {
+        window.location.href = 'login.html';
+        return;
+      }
+
+      try {
+        const response = await fetch('/borrow_requests/?status=approved', {
+          headers: { 'Authorization': 'Token ' + token }
+        });
+
+        if (!response.ok) {
+          throw new Error('Failed to fetch borrowed tools');
+        }
+
+        const borrowed = await response.json();
+        const container = document.getElementById('borrowed-tools-list');
+        container.innerHTML = '';
+
+        if (borrowed.length === 0) {
+          container.innerHTML = '<p>No borrowed tools found.</p>';
+          return;
+        }
+
+        const ul = document.createElement('ul');
+
+        borrowed.forEach(br => {
+          const li = document.createElement('li');
+          li.textContent = `Request #${br.id} by ${br.user.username} - Tools: ${br.items.map(item => item.tool.name).join(', ')}`;
+          ul.appendChild(li);
+        });
+
+        container.appendChild(ul);
+
+      } catch (error) {
+        console.error(error);
+        alert('Error loading borrowed tools.');
+      }
+    }
+
+    window.onload = loadBorrowedTools;
+  </script>
+
+</body>
+</html>

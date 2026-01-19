@@ -1,0 +1,27 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Owner Registration</title>
+  <link rel="stylesheet" href="{% static 'css/styles.css' %}" />
+</head>
+<body>
+  <h1>Register Owner (First User)</h1>
+  {% if errors %}
+    <ul style="color:red;">
+      {% for field, error_list in errors.items %}
+        <li>{{ field }}: {{ error_list|join:", " }}</li>
+      {% endfor %}
+    </ul>
+  {% endif %}
+  <form method="post">
+    {% csrf_token %}
+    <label>Username: <input type="text" name="username" required></label><br>
+    <label>Email: <input type="email" name="email" required></label><br>
+    <label>Password: <input type="password" name="password" required></label><br>
+    <label>Confirm Password: <input type="password" name="password2" required></label><br>
+    <button type="submit">Register Owner</button>
+  </form>
+</body>
+</html>

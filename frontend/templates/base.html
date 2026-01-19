@@ -1,0 +1,76 @@
+{% load static %}
+
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>{% block title %}Toolbox Management System{% endblock %}</title>
+
+```
+<!-- Global stylesheet -->
+<link rel="stylesheet" href="{% static 'css/styles.css' %}">
+
+<!-- Page specific styles -->
+{% block extra_css %}{% endblock %}
+```
+
+</head>
+<body>
+
+<!-- ================= HEADER / NAVBAR ================= -->
+
+<header class="main-header">
+    <div class="header-container">
+        <h1 class="logo">Toolbox Management</h1>
+
+```
+    <nav class="main-nav">
+        <ul>
+            {% if request.user.is_authenticated %}
+                <li class="welcome">Welcome, <strong>{{ request.user.username }}</strong></li>
+
+                {% if request.user.profile.role == 'borrower' %}
+                    <li><a href="{% url 'index-html' %}">Home</a></li>
+                    <li><a href="{% url 'borrower-tools' %}">Tools</a></li>
+                    <li><a href="{% url 'borrower-cart' %}">Cart</a></li>
+                    <li><a href="{% url 'profile-html' %}">Profile</a></li>
+                {% endif %}
+
+                {% if request.user.profile.role == 'admin' or request.user.profile.role == 'owner' %}
+                    <li><a href="{% url 'admin-dashboard' %}">Dashboard</a></li>
+                    <li><a href="{% url 'tool-management-html' %}">Tools</a></li>
+                    <li><a href="{% url 'borrow-requests-html' %}">Requests</a></li>
+                {% endif %}
+
+                <li><a href="{% url 'logout-html' %}" class="logout-btn">Logout</a></li>
+            {% else %}
+                <li><a href="{% url 'login-html' %}">Login</a></li>
+                <li><a href="{% url 'register-html' %}">Register</a></li>
+            {% endif %}
+        </ul>
+    </nav>
+</div>
+```
+
+</header>
+
+<!-- ================= MAIN CONTENT ================= -->
+
+<main class="main-content">
+    {% block content %}
+    {% endblock %}
+</main>
+
+<!-- ================= FOOTER ================= -->
+
+<footer class="main-footer">
+    <p>&copy; {{ now|date:"Y" }} Toolbox Management System</p>
+</footer>
+
+<!-- Page specific scripts -->
+
+{% block extra_js %}{% endblock %}
+
+</body>
+</html>

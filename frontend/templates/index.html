@@ -1,0 +1,300 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="csrf-token" content="{{ csrf_token }}">
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Available Tools | Borrower</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: Segoe UI, sans-serif; background: #f9f9f9; }
+
+    nav {
+      background: #004080;
+      padding: 12px 24px;
+      margin-bottom: 30px;
+      border-radius: 8px;
+    }
+    nav ul {
+      list-style: none;
+      display: flex;
+      justify-content: flex-end;
+      gap: 20px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    nav a { color: #fff; text-decoration: none; }
+    #cart-count {
+      background: red;
+      color: white;
+      border-radius: 50%;
+      padding: 2px 8px;
+      font-size: 12px;
+      margin-left: 4px;
+    }
+    #username-display { font-style: italic; color: #cce0ff; }
+
+    .tools-page { max-width: 1200px; margin: auto; padding: 20px; }
+    .tools-search { width: 300px; padding: 10px; margin: 20px auto; display: block; }
+
+    table { width: 100%; background: white; border-collapse: collapse; margin-top: 20px; }
+    th, td { padding: 12px; border-bottom: 1px solid #ddd; text-align: left; }
+    th { background: #004080; color: white; }
+
+    input[type="number"] { width: 60px; padding: 6px; }
+    button { padding: 6px 12px; background: #004080; color: white; border: none; border-radius: 4px; cursor: pointer; }
+    button:disabled { background: #ccc; cursor: not-allowed; }
+
+    #message { margin-bottom: 10px; font-weight: 600; text-align: center; color: green; }
+
+
+
+
+    /* =========================
+   Tablet (≤ 768px)
+========================= */
+@media (max-width: 768px) {
+  nav ul {
+    justify-content: center;
+    gap: 12px;
+  }
+
+  .tools-search {
+    width: 100%;
+  }
+
+  th, td {
+    padding: 10px;
+    font-size: 14px;
+  }
+
+  input[type="number"] {
+    width: 50px;
+  }
+
+  button {
+    padding: 6px 10px;
+    font-size: 14px;
+  }
+}
+
+/* =========================
+   Mobile (≤ 480px)
+========================= */
+@media (max-width: 480px) {
+  nav {
+    padding: 10px;
+  }
+
+  nav ul {
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .tools-page {
+    padding: 10px;
+  }
+
+  h1 {
+    text-align: center;
+    font-size: 20px;
+  }
+
+  .tools-search {
+    width: 100%;
+    margin: 12px 0;
+  }
+
+  table,
+  thead,
+  tbody,
+  th,
+  td,
+  tr {
+    display: block;
+    width: 100%;
+  }
+
+  thead {
+    display: none;
+  }
+
+  tr {
+    margin-bottom: 15px;
+    border: 1px solid #ddd;
+    border-radius: 6px;
+    padding: 10px;
+    background: white;
+  }
+
+  td {
+    display: flex;
+    justify-content: space-between;
+    padding: 6px 0;
+    border: none;
+    font-size: 14px;
+  }
+
+  td::before {
+    font-weight: 600;
+  }
+
+  td:nth-child(1)::before { content: "Name"; }
+  td:nth-child(2)::before { content: "Description"; }
+  td:nth-child(3)::before { content: "Available"; }
+  td:nth-child(4)::before { content: "Qty"; }
+  td:nth-child(5)::before { content: "Action"; }
+
+  input[type="number"] {
+    width: 60px;
+  }
+
+  button {
+    width: 100%;
+    margin-top: 6px;
+  }
+}
+
+</style>
+</head>
+<body>
+
+<nav>
+  <ul>
+    <li><a href="{% url 'index-html' %}">Available Tools</a></li>
+    <li><a href="{% url 'borrower-cart' %}">Borrow <span id="cart-count">0</span></a></li>
+    <!--<li><a href="{% url 'borrower-tools' %}">Borrowed Tools</a></li>-->
+    <li><a href="{% url 'profile-html' %}">Profile</a></li>
+    <li><a href="{% url 'logout-html' %}">Logout</a></li>
+    <li>User:{{ request.user.username }} </li>
+  </ul>
+</nav>
+
+<main class="tools-page">
+  <h1>Available Tools</h1>
+  <div id="message"></div>
+  <input id="search-input" class="tools-search" placeholder="Search tools..." />
+  <table>
+    <thead>
+      <tr>
+        <th>Name</th>
+        <th>Description</th>
+        <th>Available</th>
+        <th>Qty</th>
+        <th>Action</th>
+      </tr>
+    </thead>
+    <tbody id="tools-list"></tbody>
+  </table>
+</main>
+
+<script>
+  let allTools = [];
+
+  const usernameDisplay = document.getElementById("username-display");
+  //usernameDisplay.textContent = localStorage.getItem("username") || "Guest";
+
+  // Get CSRF token from meta tag
+  function getCSRFToken() {
+    return document.querySelector('meta[name="csrf-token"]').getAttribute('content');
+  }
+
+  async function updateCartCount() {
+    try {
+      const res = await fetch("/api/cart/", {
+        credentials: "include",
+        headers: { "X-CSRFToken": getCSRFToken() }
+      });
+      if (!res.ok) return;
+      const items = await res.json();
+      const total = items.reduce((sum, i) => sum + i.quantity, 0);
+      document.getElementById("cart-count").textContent = total;
+    } catch (err) { console.error("Failed to fetch cart count", err); }
+  }
+
+  async function loadTools() {
+    try {
+      const res = await fetch("/api/tools/", {
+        credentials: "include"
+      });
+      if (!res.ok) throw new Error("Failed to fetch tools.");
+      allTools = await res.json();
+      renderTools(allTools);
+      updateCartCount();
+    } catch (err) {
+      console.error(err);
+      document.getElementById("tools-list").innerHTML =
+        `<tr><td colspan="5" style="text-align:center">Error loading tools</td></tr>`;
+    }
+  }
+
+  function renderTools(tools) {
+    const tbody = document.getElementById("tools-list");
+    tbody.innerHTML = "";
+
+    if (tools.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="5" style="text-align:center">No tools found</td></tr>`;
+      return;
+    }
+
+    tools.forEach(tool => {
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td>${tool.name}</td>
+        <td>${tool.description || "-"}</td>
+        <td>${tool.available_quantity}</td>
+        <td><input type="number" min="1" max="${tool.available_quantity}" value="1"></td>
+        <td><button ${tool.available_quantity === 0 ? "disabled" : ""}>Add to Borrow</button></td>
+      `;
+
+      const qtyInput = tr.querySelector("input");
+      const btn = tr.querySelector("button");
+
+      btn.onclick = async () => {
+        const quantity = parseInt(qtyInput.value);
+        if (quantity < 1 || quantity > tool.available_quantity) {
+          alert("Invalid quantity");
+          return;
+        }
+
+        try {
+          const res = await fetch("/api/cart/", {
+            method: "POST",
+            credentials: "include",
+            headers: {
+              "Content-Type": "application/json",
+              "X-CSRFToken": getCSRFToken()
+            },
+            body: JSON.stringify({ tool: tool.id, quantity })
+          });
+
+          if (res.ok) {
+            document.getElementById("message").textContent = `Added "${tool.name}" to borrow cart`;
+            qtyInput.value = 1;
+            updateCartCount();
+          } else {
+            const data = await res.json();
+            document.getElementById("message").textContent =
+              data.detail || JSON.stringify(data);
+          }
+        } catch (err) {
+          console.error(err);
+          document.getElementById("message").textContent = "Error adding to borrow cart";
+        }
+      };
+
+      tbody.appendChild(tr);
+    });
+  }
+
+  document.getElementById("search-input").addEventListener("input", e => {
+    const q = e.target.value.toLowerCase();
+    renderTools(allTools.filter(t => t.name.toLowerCase().includes(q)));
+  });
+
+  loadTools();
+</script>
+</body>
+</html>

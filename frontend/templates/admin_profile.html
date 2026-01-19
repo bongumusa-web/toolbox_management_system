@@ -1,0 +1,229 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Admin Profile</title>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <style>
+    * { margin:0; padding:0; box-sizing:border-box; }
+
+    body {
+      font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+      background:#f5f7fa;
+      color:#333;
+      padding:20px;
+    }
+
+    nav {
+      background:#004080;
+      padding:12px 24px;
+      border-radius:8px;
+      margin-bottom:30px;
+    }
+
+    nav ul {
+      list-style:none;
+      display:flex;
+      justify-content:flex-end;
+      gap:20px;
+    }
+
+    nav a { color:#fff; text-decoration:none; }
+    #username-display { color:#cce0ff; font-style:italic; }
+
+    main { max-width:1100px; margin:auto; }
+
+    h1 { text-align:center; margin-bottom:25px; }
+
+    section {
+      background:#fff;
+      padding:20px;
+      border-radius:10px;
+      margin-bottom:30px;
+      box-shadow:0 4px 10px rgba(0,0,0,0.05);
+    }
+
+    h2 { margin-bottom:15px; color:#004080; }
+
+    table {
+      width:100%;
+      border-collapse:collapse;
+    }
+
+    th, td {
+      padding:12px;
+      border-bottom:1px solid #e0e0e0;
+      text-align:left;
+    }
+
+    th {
+      background:#004080;
+      color:white;
+    }
+
+    .rating { color:#f39c12; font-weight:bold; }
+  </style>
+</head>
+
+<body>
+
+<nav>
+  <ul>
+    <li><a href="{% url 'admin-dashboard' %}">Dashboard</a></li>
+    <li><a href="{% url 'admin-profile-html' %}">Admin Profile</a></li>
+    <li><a href="{% url 'logout-html' %}">Logout</a></li>
+    <li>User: <span id="username-display">Admin</span></li>
+  </ul>
+</nav>
+
+<main>
+  <h1>Admin Profile</h1>
+
+  <!-- ADMIN INFO -->
+  <section id="admin-info">
+    <h2>Admin Information</h2>
+    <p>Loading...</p>
+  </section>
+
+  <!-- VISITS CHART -->
+  <section>
+    <h2>App Visits Per Day</h2>
+    <canvas id="visitsChart" height="120"></canvas>
+  </section>
+
+  <!-- USERS -->
+  <section>
+    <h2>System Users</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Username</th>
+          <th>Email</th>
+          <th>Role</th>
+        </tr>
+      </thead>
+      <tbody id="users-table">
+        <tr><td colspan="3">Loading users...</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- FEEDBACK -->
+  <section>
+    <h2>User Feedback & Ratings</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>User</th>
+          <th>Rating</th>
+          <th>Comment</th>
+          <th>Date</th>
+        </tr>
+      </thead>
+      <tbody id="feedback-table">
+        <tr><td colspan="4">Loading feedback...</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+</main>
+
+<script>
+  async function loadAdminProfile() {
+  try {
+    /* Admin info */
+    const profileRes = await fetch('/api/profile/admin/', { credentials:'include' });
+    const profile = await profileRes.json();
+
+    document.getElementById('username-display').textContent = profile.username;
+
+    document.getElementById('admin-info').innerHTML = `
+      <h2>Admin Information</h2>
+      <p><strong>Username:</strong> ${profile.username}</p>
+      <p><strong>Email:</strong> ${profile.email}</p>
+      <p><strong>Role:</strong> ${profile.role}</p>
+    `;
+
+    /* Users */
+    const usersRes = await fetch('/api/admin/users/', { credentials:'include' });
+    const users = await usersRes.json();
+
+    const usersBody = document.getElementById('users-table');
+    usersBody.innerHTML = '';
+
+    if(users.length === 0){
+      usersBody.innerHTML = '<tr><td colspan="3">No users found.</td></tr>';
+    } else {
+      users.forEach(u => {
+        usersBody.innerHTML += `
+          <tr>
+            <td>${u.username}</td>
+            <td>${u.email}</td>
+            <td>${u.role}</td>
+          </tr>
+        `;
+      });
+    }
+
+    /* Feedback */
+    const fbRes = await fetch('/api/feedback/', { credentials:'include' });
+    const feedback = await fbRes.json();
+
+    const fbBody = document.getElementById('feedback-table');
+    fbBody.innerHTML = '';
+
+    if(feedback.length === 0){
+      fbBody.innerHTML = '<tr><td colspan="4">No feedback yet.</td></tr>';
+    } else {
+      feedback.forEach(f => {
+        fbBody.innerHTML += `
+          <tr>
+            <td>${f.username}</td>
+            <td class="rating">${'★'.repeat(f.rating || 0)}</td>
+            <td>${f.comment}</td>
+            <td>${new Date(f.created_at).toLocaleDateString()}</td>
+          </tr>
+        `;
+      });
+    }
+
+    /* Visits chart */
+    const visitsRes = await fetch('/api/stats/daily-visits/', { credentials:'include' });
+    const visits = await visitsRes.json();
+
+    new Chart(document.getElementById('visitsChart'), {
+      type:'line',
+      data:{
+        labels: visits.map(v => v.date),
+        datasets:[{
+          label: 'Daily Visits',
+          data: visits.map(v => v.count),
+          borderColor: '#004080',
+          backgroundColor: 'rgba(0,64,128,0.2)',
+          fill: true,
+          tension:0.3
+        }]
+      },
+      options:{
+        responsive:true,
+        plugins:{ legend:{ display:true }},
+        scales:{ y:{ beginAtZero:true } }
+      }
+    });
+
+  } catch(err) {
+    console.error(err);
+    alert('Failed to load admin data. Please refresh.');
+  }
+}
+
+document.addEventListener('DOMContentLoaded', loadAdminProfile);
+
+
+</script>
+
+</body>
+</html>

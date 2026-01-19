@@ -1,0 +1,286 @@
+{% load static %}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Login</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <style>
+    /* ===================== */
+    /* Reset & Base Styles */
+    /* ===================== */
+    *,
+    *::before,
+    *::after {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+      background-color: #f9f9f9;
+      color: #333;
+      line-height: 1.6;
+      padding: 20px;
+    }
+
+    h2 {
+      text-align: center;
+      margin-bottom: 20px;
+      color: #222;
+    }
+
+    /* ===================== */
+    /* Navigation */
+    /* ===================== */
+    nav {
+      background-color: #004080;
+      padding: 12px 24px;
+      border-radius: 8px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 1000;
+    }
+
+    nav ul {
+      list-style: none;
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      gap: 20px;
+      flex-wrap: wrap;
+    }
+
+    nav ul li a {
+      color: #fff;
+      text-decoration: none;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 4px;
+      transition: background-color 0.25s ease;
+    }
+
+    nav ul li a:hover {
+      background-color: #0066cc;
+    }
+
+    /* ===================== */
+    /* Login Form Layout */
+    /* ===================== */
+    .form {
+      max-width: 420px;
+      margin: 140px auto 0;
+      background-color: #fff;
+      padding: 24px;
+      border-radius: 10px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    }
+
+    form label {
+      display: block;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+
+    form input,
+    form select {
+      width: 100%;
+      padding: 10px 12px;
+      margin-bottom: 14px;
+      border-radius: 6px;
+      border: 1.5px solid #ccc;
+      font-size: 1rem;
+    }
+
+    form input:focus,
+    form select:focus {
+      border-color: #004080;
+      outline: none;
+      box-shadow: 0 0 5px rgba(0, 64, 128, 0.4);
+    }
+
+    form button {
+      width: 100%;
+      padding: 12px;
+      background-color: #004080;
+      color: #fff;
+      font-size: 1.05rem;
+      font-weight: 700;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: background-color 0.25s ease;
+    }
+
+    form button:hover {
+      background-color: #0066cc;
+    }
+
+    form p a {
+      color: #004080;
+      text-decoration: none;
+      font-weight: 600;
+    }
+
+    form p a:hover {
+      text-decoration: underline;
+    }
+
+    #message {
+      margin-top: 15px;
+      font-weight: 600;
+      color: #cc0000;
+      text-align: center;
+    }
+
+    /* ===================== */
+    /* Responsive */
+    /* ===================== */
+    @media (max-width: 768px) {
+      body {
+        padding: 10px;
+      }
+
+      nav ul {
+        justify-content: center;
+      }
+
+      .form {
+        margin-top: 120px;
+        padding: 20px;
+      }
+    }
+
+    @media (max-width: 480px) {
+      nav ul {
+        flex-direction: column;
+        align-items: stretch;
+      }
+
+      nav ul li a {
+        text-align: center;
+        padding: 10px;
+      }
+
+      .form {
+        margin-top: 140px;
+        padding: 18px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <nav>
+    <ul>
+      <li><a href="{% url 'login-html' %}">Login</a></li>
+      <li><a href="{% url 'register-html' %}">Register</a></li>
+    </ul>
+  </nav>
+
+  <div class="form">
+    <h2>Login</h2>
+
+    <form id="loginForm">
+      {% csrf_token %}
+
+      <label>
+        Username:
+        <input type="text" id="username" name="username" required />
+      </label>
+
+      <label>
+        Password:
+        <input type="password" id="password" name="password" required />
+      </label>
+
+      <label>
+        Role:
+        <select id="role" name="role" required>
+          <option value="">Select role</option>
+          <option value="borrower">Borrower</option>
+          <option value="admin">Admin</option>
+          <option value="owner">Owner</option>
+        </select>
+      </label>
+
+      <button type="submit">Login</button>
+
+      <p style="margin-top:10px; text-align:center;">
+        <a href="{% url 'reset-password-html' %}">Forgot password?</a>
+      </p>
+    </form>
+
+    <div id="message" aria-live="polite"></div>
+  </div>
+
+  <!-- ================= SCRIPTS ================= -->
+  <script>
+    function getCookie(name) {
+      let cookieValue = null;
+      if (document.cookie && document.cookie !== '') {
+        const cookies = document.cookie.split(';');
+        for (let cookie of cookies) {
+          cookie = cookie.trim();
+          if (cookie.startsWith(name + '=')) {
+            cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+            break;
+          }
+        }
+      }
+      return cookieValue;
+    }
+
+    const loginForm = document.getElementById('loginForm');
+    const messageDiv = document.getElementById('message');
+
+    loginForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+
+      const username = document.getElementById('username').value.trim();
+      const password = document.getElementById('password').value;
+      const role = document.getElementById('role').value;
+
+      if (!role) {
+        messageDiv.textContent = 'Please select a role.';
+        return;
+      }
+
+      try {
+        const response = await fetch("{% url 'session-login' %}", {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': getCookie('csrftoken')
+          },
+          credentials: 'same-origin',
+          body: JSON.stringify({ username, password, role })
+        });
+
+        if (response.ok) {
+          const data = await response.json();
+          localStorage.setItem('username', data.username);
+          localStorage.setItem('role', data.role);
+
+          if (data.role.toLowerCase() === 'borrower') {
+            window.location.href = "{% url 'index-html' %}";
+          } else {
+            window.location.href = "{% url 'admin-dashboard' %}";
+          }
+        } else {
+          const errorData = await response.json();
+          messageDiv.textContent = errorData.detail || 'Login failed.';
+        }
+      } catch (error) {
+        messageDiv.textContent = 'Error connecting to server.';
+      }
+    });
+  </script>
+</body>
+</html>

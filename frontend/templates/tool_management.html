@@ -1,0 +1,363 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Tool Management</title>
+
+<style>
+  body {
+    font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+    background: #f9f9f9;
+    padding: 20px;
+    color: #333;
+  }
+
+  /* ===== NAV ===== */
+  nav {
+    background: #004080;
+    padding: 12px 24px;
+    border-radius: 8px;
+    margin-bottom: 25px;
+  }
+
+  nav ul {
+    list-style: none;
+    display: flex;
+    justify-content: flex-end;
+    gap: 20px;
+  }
+
+  nav a {
+    color: #fff;
+    text-decoration: none;
+    font-weight: 500;
+  }
+
+  /* ===== MAIN ===== */
+  main {
+    max-width: 1200px;
+    margin: auto;
+  }
+
+  h1 {
+    text-align: center;
+    margin-bottom: 25px;
+  }
+
+  /* ===== LAYOUT ===== */
+  .layout {
+    display: flex;
+    gap: 20px;
+    align-items: flex-start;
+  }
+
+  .left-panel { width: 30%; }
+  .right-panel { width: 70%; }
+
+  section {
+    background: #fff;
+    padding: 20px;
+    border-radius: 10px;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.05);
+  }
+
+  section h2 {
+    margin-bottom: 15px;
+    color: #004080;
+  }
+
+  /* ===== ADD TOOL ===== */
+  .add-tool {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .add-tool input {
+    padding: 10px;
+    border-radius: 6px;
+    border: 1px solid #ccc;
+    font-size: 14px;
+  }
+
+  .add-tool button {
+    background: #004080;
+    color: white;
+    border: none;
+    padding: 10px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 15px;
+  }
+
+  .add-tool button:hover {
+    background: #003060;
+  }
+
+  /* ===== FILTER ===== */
+  .filter-box {
+    display: flex;
+    justify-content: flex-end;
+    margin-bottom: 12px;
+  }
+
+  .filter-box input {
+    padding: 8px 12px;
+    width: 260px;
+    border-radius: 6px;
+    border: 1px solid #ccc;
+  }
+
+  /* ===== TABLE ===== */
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    background: #fff;
+  }
+
+  thead th {
+    background: #004080;
+    color: white;
+    padding: 12px;
+    text-align: left;
+    font-size: 14px;
+  }
+
+  tbody tr {
+    transition: background 0.2s ease;
+  }
+
+  tbody tr:hover {
+    background: #f2f7ff;
+  }
+
+  td {
+    padding: 10px;
+    border-bottom: 1px solid #e0e0e0;
+    vertical-align: middle;
+  }
+
+  td input {
+    width: 100%;
+    padding: 7px;
+    border-radius: 5px;
+    border: 1px solid #ccc;
+    font-size: 14px;
+  }
+
+  /* ===== ACTIONS ===== */
+  .actions {
+    white-space: nowrap;
+    text-align: center;
+  }
+
+  .actions button {
+    padding: 6px 12px;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+    font-size: 13px;
+    margin: 0 3px;
+  }
+
+  .save {
+    background: #004080;
+    color: white;
+  }
+
+  .save:hover {
+    background: #003060;
+  }
+
+  .delete {
+    background: #c0392b;
+    color: white;
+  }
+
+  .delete:hover {
+    background: #a93226;
+  }
+
+  .delete[disabled] {
+    background: #aaa;
+    cursor: not-allowed;
+  }
+
+  /* ===== RESPONSIVE ===== */
+  @media (max-width: 900px) {
+    .layout {
+      flex-direction: column;
+    }
+
+    .left-panel,
+    .right-panel {
+      width: 100%;
+    }
+  }
+</style>
+</head>
+
+<body>
+
+<nav>
+  <ul>
+    <li><a href="{% url 'admin-dashboard' %}">Dashboard</a></li>
+    <li><a href="{% url 'logout-html' %}">Logout</a></li>
+  </ul>
+</nav>
+
+<main>
+<h1>Tool Management</h1>
+
+<div class="layout">
+
+  <!-- ===== LEFT PANEL ===== -->
+  <div class="left-panel">
+    <section>
+      <h2>Add New Tool</h2>
+      <div class="add-tool">
+        <input id="new-name" placeholder="Tool name">
+        <input id="new-total" type="number" placeholder="Total quantity">
+        <button onclick="addTool()">Add Tool</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- ===== RIGHT PANEL ===== -->
+  <div class="right-panel">
+    <section>
+      <h2>All Tools</h2>
+
+      <div class="filter-box">
+        <input
+          type="text"
+          id="tool-filter"
+          placeholder="Search tool by name..."
+          onkeyup="filterTools()"
+        />
+      </div>
+
+      <table>
+        <thead>
+          <tr>
+            <th>Name</th>
+            <th>Total Qty</th>
+            <th>Available</th>
+            <th style="width: 160px; text-align:center;">Actions</th>
+          </tr>
+        </thead>
+        <tbody id="tools-body"></tbody>
+      </table>
+    </section>
+  </div>
+
+</div>
+
+<input type="hidden" id="csrf-token" value="{{ csrf_token }}">
+</main>
+
+<script>
+let borrowedToolIds = new Set();
+
+function getCSRFToken() {
+  return document.getElementById('csrf-token').value;
+}
+
+function filterTools() {
+  const filter = document.getElementById('tool-filter').value.toLowerCase();
+  document.querySelectorAll('#tools-body tr').forEach(row => {
+    const name = row.querySelector('td input').value.toLowerCase();
+    row.style.display = name.includes(filter) ? '' : 'none';
+  });
+}
+
+async function loadBorrowedTools() {
+  borrowedToolIds.clear();
+  const res = await fetch('/api/borrow_requests/?status=approved', { credentials: 'same-origin' });
+  const requests = await res.json();
+  requests.forEach(req => req.items.forEach(i => borrowedToolIds.add(i.tool)));
+}
+
+async function loadTools() {
+  await loadBorrowedTools();
+  const res = await fetch('/api/tools/', { credentials: 'same-origin' });
+  const tools = await res.json();
+
+  const tbody = document.getElementById('tools-body');
+  tbody.innerHTML = '';
+
+  tools.forEach(tool => {
+    const isBorrowed = borrowedToolIds.has(tool.id);
+    tbody.innerHTML += `
+      <tr>
+        <td><input id="name-${tool.id}" value="${tool.name}"></td>
+        <td><input type="number" id="total-${tool.id}" value="${tool.total_quantity}"></td>
+        <td><input type="number" id="avail-${tool.id}" value="${tool.available_quantity}"></td>
+        <td class="actions">
+          <button class="save" onclick="saveTool(${tool.id})">Save</button>
+          <button class="delete" onclick="deleteTool(${tool.id})"
+            ${isBorrowed ? 'disabled title="Tool currently borrowed"' : ''}>
+            Delete
+          </button>
+        </td>
+      </tr>
+    `;
+  });
+}
+
+async function saveTool(id) {
+  await fetch(`/api/tools/${id}/`, {
+    method: 'PUT',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-CSRFToken': getCSRFToken()
+    },
+    credentials: 'same-origin',
+    body: JSON.stringify({
+      name: document.getElementById(`name-${id}`).value,
+      total_quantity: document.getElementById(`total-${id}`).value,
+      available_quantity: document.getElementById(`avail-${id}`).value
+    })
+  });
+  alert('Tool updated');
+}
+
+async function deleteTool(id) {
+  if (!confirm('Delete this tool?')) return;
+
+  await fetch(`/api/tools/${id}/`, {
+    method: 'DELETE',
+    headers: { 'X-CSRFToken': getCSRFToken() },
+    credentials: 'same-origin'
+  });
+
+  loadTools();
+}
+
+async function addTool() {
+  await fetch('/api/tools/', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-CSRFToken': getCSRFToken()
+    },
+    credentials: 'same-origin',
+    body: JSON.stringify({
+      name: document.getElementById('new-name').value,
+      total_quantity: document.getElementById('new-total').value,
+      available_quantity: document.getElementById('new-total').value
+    })
+  });
+
+  document.getElementById('new-name').value = '';
+  document.getElementById('new-total').value = '';
+
+  loadTools();
+}
+
+window.addEventListener('DOMContentLoaded', loadTools);
+</script>
+
+</body>
+</html>

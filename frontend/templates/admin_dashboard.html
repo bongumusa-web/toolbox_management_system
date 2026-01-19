@@ -1,0 +1,208 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Admin Dashboard</title>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+      background: #f9f9f9;
+      color: #333;
+      padding: 20px;
+    }
+
+    nav {
+      background: #004080;
+      padding: 12px 24px;
+      border-radius: 8px;
+      margin-bottom: 30px;
+    }
+
+    nav ul {
+      list-style: none;
+      display: flex;
+      justify-content: flex-end;
+      gap: 20px;
+      flex-wrap: wrap;
+    }
+
+    nav a { color: #fff; text-decoration: none; }
+    #username-display { color: #cce0ff; font-style: italic; }
+
+    main { max-width: 1100px; margin: auto; }
+
+    h1 { text-align: center; margin-bottom: 8px; }
+    p { text-align: center; margin-bottom: 30px; color: #555; }
+
+    section {
+      background: #fff;
+      padding: 20px;
+      border-radius: 10px;
+      margin-bottom: 25px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.05);
+    }
+
+    h2 { margin-bottom: 16px; color: #004080; }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 20px;
+    }
+
+    .stat-card {
+      border: 1px solid #e0e0e0;
+      border-radius: 8px;
+      padding: 18px;
+      text-align: center;
+    }
+
+    .stat-card span {
+      display: block;
+      font-size: 28px;
+      font-weight: bold;
+      color: #004080;
+      margin-top: 8px;
+    }
+
+    .charts-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+
+    canvas {
+      max-height: 300px;
+    }
+
+    .action-list {
+      list-style: none;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 15px;
+    }
+
+    .action-list a {
+      display: block;
+      background: #004080;
+      color: white;
+      padding: 14px;
+      border-radius: 8px;
+      text-align: center;
+      text-decoration: none;
+      font-weight: 500;
+    }
+
+    .action-list a:hover { background: #003060; }
+
+    @media (max-width: 768px) {
+      .charts-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+
+<body>
+
+<nav>
+  <ul>
+    <li><a href="{% url 'admin-dashboard' %}">Dashboard</a></li>
+    <li><a href="{% url 'borrow-requests-html' %}">Borrow Requests</a></li>
+    <!--<li><a href="{% url 'borrowed-tools-html' %}">Borrowed Tools</a></li>-->
+    <li><a href="{% url 'admin-profile-html' %}">Profile</a></li>
+    <li><a href="{% url 'admin-register-html'%}">Register Admin</a></li>
+    <li><a href="{% url 'logout-html' %}">Logout</a></li>
+    
+    <li>User: <span id="username-display">{{ request.user.username }}</span></li>
+    
+  </ul>
+</nav>
+
+<main>
+
+  <h1>Admin Dashboard</h1>
+  <p>System overview and operational insights</p>
+
+  <!-- STATS -->
+  <section>
+    <h2>System Overview</h2>
+    <div class="stats-grid">
+      <div class="stat-card">Total Tools <span id="total-tools">...</span></div>
+      <div class="stat-card">Pending Requests <span id="pending-requests">...</span></div>
+      <div class="stat-card">Active Borrowed <span id="active-borrowed">...</span></div>
+    </div>
+  </section>
+
+  <!-- CHARTS -->
+  <section>
+    <h2>Usage Analytics</h2>
+    <div class="charts-grid">
+      <div>
+        <h3>Top Borrowed Tools</h3>
+        <canvas id="toolsChart"></canvas>
+      </div>
+      <div>
+        <h3>Top Borrowers</h3>
+        <canvas id="usersChart"></canvas>
+      </div>
+    </div>
+  </section>
+
+  <!-- ACTIONS -->
+  <section>
+    <h2>Quick Actions</h2>
+    <ul class="action-list">
+      <li><a href="{% url 'tool-management-html' %}">➕ Add / Manage Tools</a></li>
+      <li><a href="{% url 'borrow-requests-html' %}">📋 Review Requests</a></li>
+      <!--<li><a href="{% url 'borrowed-tools-html' %}">🔄 Borrowed Tools</a></li>-->
+    </ul>
+  </section>
+
+</main>
+
+<script>
+  //document.getElementById('username-display').textContent =
+   // localStorage.getItem('username') || 'Admin';
+
+  async function loadStats() {
+    const tools = await fetch('/api/tools/', { credentials:'same-origin' }).then(r=>r.json());
+    const pending = await fetch('/api/borrow_requests/?status=pending', { credentials:'same-origin' }).then(r=>r.json());
+    const active = await fetch('/api/borrow_requests/?status=approved', { credentials:'same-origin' }).then(r=>r.json());
+
+    document.getElementById('total-tools').textContent = tools.length;
+    document.getElementById('pending-requests').textContent = pending.length;
+    document.getElementById('active-borrowed').textContent = active.length;
+  }
+
+  async function loadCharts() {
+    const toolsData = await fetch('/api/stats/top-tools/', { credentials:'same-origin' }).then(r=>r.json());
+    const usersData = await fetch('/api/stats/top-borrowers/', { credentials:'same-origin' }).then(r=>r.json());
+
+    new Chart(document.getElementById('toolsChart'), {
+      type: 'bar',
+      data: {
+        labels: toolsData.map(i => i.tool),
+        datasets: [{ data: toolsData.map(i => i.count) }]
+      }
+    });
+
+    new Chart(document.getElementById('usersChart'), {
+      type: 'bar',
+      data: {
+        labels: usersData.map(i => i.user),
+        datasets: [{ data: usersData.map(i => i.count) }]
+      }
+    });
+  }
+
+  loadStats();
+  loadCharts();
+</script>
+
+</body>
+</html>

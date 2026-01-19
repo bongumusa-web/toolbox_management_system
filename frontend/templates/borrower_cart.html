@@ -1,0 +1,342 @@
+{% load static %}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Your Borrow Cart</title>
+  <style>
+    * { margin:0; padding:0; box-sizing:border-box; }
+    body { font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif; background: #f9f9f9; color:#333; padding:20px; }
+    nav { background: #004080; padding:12px 24px; border-radius:8px; margin-bottom:30px; }
+    nav ul { list-style:none; display:flex; justify-content:flex-end; gap:20px; flex-wrap:wrap; }
+    nav ul li a { color:#fff; text-decoration:none; padding:6px 12px; border-radius:4px; }
+    #username-display { font-style:italic; color:#cce0ff; }
+
+    main { max-width:900px; margin:0 auto; }
+    h1 { text-align:center; margin-bottom:20px; }
+
+    .cart-table-container { overflow-x:auto; margin-bottom:20px; }
+    table { width:100%; border-collapse:collapse; background:#fff; border-radius:8px; overflow:hidden; }
+    th { background:#004080; color:#fff; padding:12px; text-align:left; }
+    td { padding:12px; border-bottom:1px solid #e0e0e0; }
+    input[type="number"] { width:60px; padding:4px; }
+
+    button { padding:8px 16px; border:none; border-radius:4px; cursor:pointer; background:#004080; color:#fff; transition:0.3s; }
+    button:disabled { background:#ccc; cursor:not-allowed; }
+    .delete-btn { background:#cc0000; }
+
+    #message { margin-bottom:15px; font-weight:600; color:#28a745; min-height:1.2em; text-align:center; }
+       
+
+
+
+    /* =========================
+   Tablet (≤ 768px)
+========================= */
+@media (max-width: 768px) {
+  nav ul {
+    justify-content: center;
+    gap: 12px;
+  }
+
+  .tools-search {
+    width: 100%;
+  }
+
+  th, td {
+    padding: 10px;
+    font-size: 14px;
+  }
+
+  input[type="number"] {
+    width: 50px;
+  }
+
+  button {
+    padding: 6px 10px;
+    font-size: 14px;
+  }
+}
+
+/* =========================
+   Mobile (≤ 480px)
+========================= */
+@media (max-width: 480px) {
+  nav {
+    padding: 10px;
+    
+  }
+
+  nav ul {
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .tools-page {
+    padding: 10px;
+  }
+
+  h1 {
+    text-align: center;
+    font-size: 20px;
+  }
+
+  .tools-search {
+    width: 100%;
+    margin: 12px 0;
+  }
+
+  table,
+  thead,
+  tbody,
+  th,
+  td,
+  tr {
+    display: block;
+    width: 100%;
+  }
+
+  thead {
+    display: none;
+  }
+
+  tr {
+    margin-bottom: 15px;
+    border: 1px solid #ddd;
+    border-radius: 6px;
+    padding: 10px;
+    background: white;
+  }
+
+  td {
+    display: flex;
+    justify-content: space-between;
+    padding: 6px 0;
+    border: none;
+    font-size: 14px;
+  }
+
+  td::before {
+    font-weight: 600;
+  }
+
+  td:nth-child(1)::before { content: "Name"; }
+  td:nth-child(2)::before { content: "Description"; }
+  td:nth-child(3)::before { content: "Available"; }
+  td:nth-child(4)::before { content: "Qty"; }
+  td:nth-child(5)::before { content: "Action"; }
+
+  input[type="number"] {
+    width: 60px;
+  }
+
+  button {
+    width: 100%;
+    margin-top: 6px;
+  }
+}
+
+  
+  
+  
+  </style>
+</head>
+<body>
+
+<nav>
+  <ul>
+    <li><a href="{% url 'index-html' %}">Available Tools</a></li>
+    <li><a href="{% url 'borrower-cart' %}">Cart</a></li>
+    <!--<li><a href="{% url 'borrower-tools' %}">Borrowed Tools</a></li>-->
+    <li><a href="{% url 'profile-html' %}">Profile</a></li>
+    <li><a href="{% url 'logout-html' %}">Logout</a></li>
+    <li>User: {{ request.user.username }}</li>
+  </ul>
+</nav>
+
+<main>
+  <h1>Your Borrow Cart</h1>
+  <div id="message"></div>
+
+  <div class="cart-table-container">
+    <table>
+      <thead>
+        <tr>
+          <th>Tool</th>
+          <th>Quantity</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody id="cart-body">
+        <tr><td colspan="3" style="text-align:center">Loading cart...</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <button id="borrow-btn" disabled>Confirm Borrow Request</button>
+</main>
+
+<script>
+const usernameDisplay = document.getElementById("username-display");
+//usernameDisplay.textContent = localStorage.getItem("username") || "Guest";
+
+const cartBody = document.getElementById("cart-body");
+const borrowBtn = document.getElementById("borrow-btn");
+const messageDiv = document.getElementById("message");
+
+let cartItems = [];
+
+//CRFT token setup for Django
+function getCSRFToken() {
+  const name = "csrftoken";
+  let cookieValue = null;
+  if (document.cookie && document.cookie !== "") {
+    const cookies = document.cookie.split(";");
+    for (let i = 0; i < cookies.length; i++) {
+      const cookie = cookies[i].trim();
+      if (cookie.startsWith(name + "=")) {
+        cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+        break;
+      }
+    }
+  }
+  return cookieValue;
+}
+
+
+// Load cart
+async function loadCart() {
+  try {
+    const res = await fetch("/api/cart/", { credentials:"include" });
+    if (!res.ok) throw new Error("Failed to load cart.");
+    cartItems = await res.json();
+    renderCart();
+  } catch(err) {
+    console.error(err);
+    cartBody.innerHTML = `<tr><td colspan="3" style="text-align:center">Error loading cart.</td></tr>`;
+  }
+}
+
+// Render cart table
+function renderCart() {
+  cartBody.innerHTML = "";
+  if (!cartItems.length) {
+    cartBody.innerHTML = `<tr><td colspan="3" style="text-align:center">Cart is empty.</td></tr>`;
+    borrowBtn.disabled = true;
+    return;
+  }
+
+  cartItems.forEach(item => {
+    const row = document.createElement("tr");
+    row.innerHTML = `
+      <td>${item.tool_name}</td>
+      <td><input type="number" min="1" value="${item.quantity}" data-id="${item.id}" /></td>
+      <td>
+        <button class="delete-btn" data-id="${item.id}">Delete</button>
+        <button class="update-btn" data-id="${item.id}">Update</button>
+      </td>
+    `;
+    cartBody.appendChild(row);
+  });
+
+  borrowBtn.disabled = false;
+
+  // Quantity input + update button
+  document.querySelectorAll('.update-btn').forEach(btn => {
+    btn.addEventListener("click", async (e) => {
+      const id = e.target.dataset.id;
+      const input = document.querySelector(`input[data-id="${id}"]`);
+      const quantity = parseInt(input.value);
+      if (quantity < 1) { input.value = 1; return; }
+      await updateCartItem(id, quantity);
+    });
+  });
+
+  // Delete button
+  document.querySelectorAll('.delete-btn').forEach(btn => {
+    btn.addEventListener("click", async (e) => {
+      const id = e.target.dataset.id;
+      await deleteCartItem(id);
+    });
+  });
+}
+
+// PATCH cart item
+async function updateCartItem(id, quantity) {
+  try {
+    const res = await fetch(`/api/cart/${id}/`, {
+      method: "PATCH",
+      credentials: "include",
+      headers: {
+        "Content-Type": "application/json",
+        "X-CSRFToken": getCSRFToken()
+      },
+      body: JSON.stringify({ quantity })
+    });
+
+    if (!res.ok) throw new Error("Failed to update quantity.");
+    await loadCart();
+  } catch (err) {
+    console.error(err);
+    messageDiv.textContent = err.message;
+  }
+}
+
+
+// DELETE cart item
+async function deleteCartItem(id) {
+  try {
+    const res = await fetch(`/api/cart/${id}/`, { method:"DELETE", credentials:"include" , headers: { "X-CSRFToken": getCSRFToken() } });
+    if (!res.ok) throw new Error("Failed to delete item.");
+    await loadCart();
+  } catch(err) {
+    console.error(err);
+    messageDiv.textContent = err.message;
+  }
+}
+
+// Confirm borrow request
+borrowBtn.addEventListener("click", async () => {
+  borrowBtn.disabled = true;
+  messageDiv.textContent = "Sending borrow request...";
+
+  try {
+    const res = await fetch("/api/borrow_requests/", {
+      method: "POST",
+      credentials: "include",
+      headers: {
+        "Content-Type": "application/json",
+        "X-CSRFToken": getCSRFToken()
+      },
+      body: JSON.stringify({})
+    });
+
+    if (!res.ok) {
+      const err = await res.text();
+      throw new Error(err || "Failed to create borrow request.");
+    }
+
+    messageDiv.textContent = "Borrow request sent successfully! Redirecting...";
+
+    setTimeout(() => {
+      window.location.href = "{% url 'profile-html' %}";
+    }, 1200);
+
+  } catch (err) {
+    console.error(err);
+    messageDiv.textContent = err.message;
+    borrowBtn.disabled = false;
+  }
+});
+
+ 
+
+
+window.addEventListener("DOMContentLoaded", loadCart);
+</script>
+
+</body>
+</html>

@@ -1,0 +1,39 @@
+{% load static %}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Borrowed Tools - Borrower</title>
+  <link rel="stylesheet" href="{% static 'css/styles.css' %}" />
+</head>
+<body>
+
+  <!-- Navigation bar -->
+  <nav>
+    <ul>
+      <li><a href="index.html">Available Tools</a></li>
+      <li><a href="borrower_cart.html">Cart</a></li>
+      <li><a href="borrower_tools.html">Borrowed Tools</a></li>
+      <li><a href="profile.html">Profile</a></li>
+      <li><a href="logout.html">Logout</a></li>
+      <li>User: <span id="username-display">Guest</span></li>
+    </ul>
+  </nav>
+
+  <!-- Main content -->
+  <main>
+    <h1>Borrowed Tools</h1>
+    <p>Tools you currently have borrowed.</p>
+    <!-- Placeholder for borrowed tools list -->
+    <div id="borrowed-tools-list">
+      <p>You have no borrowed tools.</p>
+    </div>
+  </main>
+
+  <script>
+    document.getElementById('username-display').textContent = localStorage.getItem('username') || 'Guest';
+  </script>
+
+</body>
+</html>
