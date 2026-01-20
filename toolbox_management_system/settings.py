@@ -1,14 +1,16 @@
 """
 Django settings for toolbox_management_system project.
 
-Prepared for deployment on PythonAnywhere
+Prepared for deployment on Render (PostgreSQL) or local SQLite
 Supports:
-- PythonAnywhere MySQL (if provided)
-- SQLite fallback (free / safe)
+- PostgreSQL via DATABASE_URL (Render free tier)
+- SQLite fallback for local development
+- Static files via WhiteNoise
 """
 
 from pathlib import Path
 import os
+import dj_database_url
 
 # --------------------------------------------------
 # BASE DIRECTORY
@@ -28,13 +30,14 @@ DEBUG = os.environ.get("DEBUG", "False") == "True"
 ALLOWED_HOSTS = [
     "127.0.0.1",
     "localhost",
-    "musa1.pythonanywhere.com",  # 🔁 CHANGE to your PythonAnywhere username
+    ".onrender.com",  # allow all Render domains
 ]
 
 # --------------------------------------------------
 # APPLICATIONS
 # --------------------------------------------------
 INSTALLED_APPS = [
+    # Default Django apps
     'django.contrib.admin',
     'django.contrib.auth',
     'django.contrib.contenttypes',
@@ -42,10 +45,14 @@ INSTALLED_APPS = [
     'django.contrib.messages',
     'django.contrib.staticfiles',
 
+    # Your app
     'toolbox',
 
+    # Third-party apps
     'rest_framework',
     'rest_framework.authtoken',
+    'django_filters',
+    'taggit',
 ]
 
 # --------------------------------------------------
@@ -53,7 +60,7 @@ INSTALLED_APPS = [
 # --------------------------------------------------
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
-    'whitenoise.middleware.WhiteNoiseMiddleware',
+    'whitenoise.middleware.WhiteNoiseMiddleware',  # ✅ static files
 
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
@@ -90,25 +97,14 @@ TEMPLATES = [
 
 # --------------------------------------------------
 # DATABASE CONFIGURATION
-# Auto-switch:
-# - PythonAnywhere MySQL (if env vars exist)
-# - SQLite fallback
 # --------------------------------------------------
-if os.environ.get("PYTHONANYWHERE_MYSQL_HOST"):
+if os.environ.get("DATABASE_URL"):
+    # Render PostgreSQL
     DATABASES = {
-        'default': {
-            'ENGINE': 'django.db.backends.mysql',
-            'NAME': os.environ.get('PYTHONANYWHERE_MYSQL_DB'),
-            'USER': os.environ.get('PYTHONANYWHERE_MYSQL_USER'),
-            'PASSWORD': os.environ.get('PYTHONANYWHERE_MYSQL_PASSWORD'),
-            'HOST': os.environ.get('PYTHONANYWHERE_MYSQL_HOST'),
-            'PORT': '3306',
-            'OPTIONS': {
-                'init_command': "SET sql_mode='STRICT_TRANS_TABLES'",
-            },
-        }
+        'default': dj_database_url.config(conn_max_age=600)
     }
 else:
+    # Local development fallback (SQLite)
     DATABASES = {
         'default': {
             'ENGINE': 'django.db.backends.sqlite3',
@@ -138,13 +134,10 @@ USE_TZ = True
 # STATIC FILES
 # --------------------------------------------------
 STATIC_URL = '/static/'
-
 STATICFILES_DIRS = [
     BASE_DIR / 'frontend' / 'static',
 ]
-
 STATIC_ROOT = BASE_DIR / 'staticfiles'
-
 STATICFILES_STORAGE = "whitenoise.storage.CompressedManifestStaticFilesStorage"
 
 # --------------------------------------------------
