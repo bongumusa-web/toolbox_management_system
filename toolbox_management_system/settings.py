@@ -1,11 +1,6 @@
 """
-Django settings for toolbox_management_system project.
-
-Prepared for deployment on Render (PostgreSQL) or local SQLite
-Supports:
-- PostgreSQL via DATABASE_URL (Render free tier)
-- SQLite fallback for local development
-- Static files via WhiteNoise
+Django settings for toolbox_management_system
+Railway Free Tier compatible
 """
 
 from pathlib import Path
@@ -30,14 +25,17 @@ DEBUG = os.environ.get("DEBUG", "False") == "True"
 ALLOWED_HOSTS = [
     "127.0.0.1",
     "localhost",
-    ".onrender.com",  # allow all Render domains
+    ".railway.app",
+]
+
+CSRF_TRUSTED_ORIGINS = [
+    "https://*.railway.app",
 ]
 
 # --------------------------------------------------
 # APPLICATIONS
 # --------------------------------------------------
 INSTALLED_APPS = [
-    # Default Django apps
     'django.contrib.admin',
     'django.contrib.auth',
     'django.contrib.contenttypes',
@@ -45,10 +43,8 @@ INSTALLED_APPS = [
     'django.contrib.messages',
     'django.contrib.staticfiles',
 
-    # Your app
     'toolbox',
 
-    # Third-party apps
     'rest_framework',
     'rest_framework.authtoken',
     'django_filters',
@@ -60,7 +56,7 @@ INSTALLED_APPS = [
 # --------------------------------------------------
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
-    'whitenoise.middleware.WhiteNoiseMiddleware',  # ✅ static files
+    'whitenoise.middleware.WhiteNoiseMiddleware',
 
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
@@ -96,15 +92,13 @@ TEMPLATES = [
 ]
 
 # --------------------------------------------------
-# DATABASE CONFIGURATION
+# DATABASE (Railway)
 # --------------------------------------------------
 if os.environ.get("DATABASE_URL"):
-    # Render PostgreSQL
     DATABASES = {
-        'default': dj_database_url.config(conn_max_age=600)
+        'default': dj_database_url.config(conn_max_age=600, ssl_require=True)
     }
 else:
-    # Local development fallback (SQLite)
     DATABASES = {
         'default': {
             'ENGINE': 'django.db.backends.sqlite3',
@@ -145,22 +139,16 @@ STATICFILES_STORAGE = "whitenoise.storage.CompressedManifestStaticFilesStorage"
 # --------------------------------------------------
 REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': (
-        'rest_framework.authentication.TokenAuthentication',
         'rest_framework.authentication.SessionAuthentication',
+        'rest_framework.authentication.TokenAuthentication',
     ),
     'DEFAULT_PERMISSION_CLASSES': (
         'rest_framework.permissions.IsAuthenticated',
     ),
 }
 
-
-
-CSRF_TRUSTED_ORIGINS = [
-    "https://*.onrender.com",
-]
-
 # --------------------------------------------------
-# EMAIL (DEV SAFE)
+# EMAIL (SAFE)
 # --------------------------------------------------
 EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
 
