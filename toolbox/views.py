@@ -51,6 +51,60 @@ from django.contrib.auth.hashers import make_password
 
 
 
+
+
+
+
+
+#supeeruser only decorator
+
+from django.shortcuts import render, redirect
+from django.contrib.auth.models import User
+from django.db import transaction
+
+def owner_register(request):
+    """
+    First-owner registration view.
+    - Only allows registration if no owner exists.
+    - Redirects to login after registration.
+    """
+    # Check if an owner already exists
+    owner_exists = User.objects.filter(profile__role='owner').exists()
+    if owner_exists:
+        # Hide this page if owner exists
+        return redirect('login-html')
+
+    errors = {}
+    
+    if request.method == 'POST':
+        username = request.POST.get('username', '').strip()
+        email = request.POST.get('email', '').strip()
+        password = request.POST.get('password', '')
+        password2 = request.POST.get('password2', '')
+
+        # Validation
+        if not username or not email or not password or not password2:
+            errors['form'] = 'All fields are required.'
+        elif password != password2:
+            errors['password'] = 'Passwords do not match.'
+        elif len(password) < 8:
+            errors['password'] = 'Password must be at least 8 characters long.'
+
+        if errors:
+            return render(request, 'superuser_registration.html', {'errors': errors})
+
+        # Create user safely
+        with transaction.atomic():
+            user = User.objects.create_user(username=username, email=email, password=password)
+            user.profile.role = 'owner'
+            user.profile.save()
+
+        return redirect('login-html')
+
+    # GET request renders the form
+    return render(request, 'superuser_registration.html')
+
+
 # --------------------------------------------------
 # Role-based decorator (HTML views)
 # --------------------------------------------------

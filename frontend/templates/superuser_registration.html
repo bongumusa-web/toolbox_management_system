@@ -3,25 +3,129 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Owner Registration</title>
   <link rel="stylesheet" href="{% static 'css/styles.css' %}" />
+  <style>
+    /* ---------------- HEADER ---------------- */
+    body {
+      font-family: Arial, sans-serif;
+      margin: 0;
+      padding: 0;
+      background-color: #f5f7fa;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      min-height: 100vh;
+    }
+
+    header {
+      width: 100%;
+      background-color: #1e40af; /* Blue header */
+      color: white;
+      padding: 1rem 0;
+      text-align: center;
+      font-size: 1.5rem;
+      font-weight: bold;
+    }
+
+    main {
+      background-color: white;
+      padding: 2rem;
+      margin: 2rem 1rem;
+      border-radius: 12px;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+      max-width: 400px;
+      width: 100%;
+    }
+
+    h1 {
+      text-align: center;
+      color: #1e40af;
+      margin-bottom: 1.5rem;
+    }
+
+    form label {
+      display: block;
+      margin-bottom: 0.5rem;
+      font-weight: 500;
+    }
+
+    form input {
+      width: 100%;
+      padding: 0.5rem;
+      margin-bottom: 1rem;
+      border-radius: 6px;
+      border: 1px solid #cbd5e1;
+      box-sizing: border-box;
+    }
+
+    button {
+      width: 100%;
+      padding: 0.75rem;
+      background-color: #1e40af;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-size: 1rem;
+      cursor: pointer;
+      transition: background-color 0.3s;
+    }
+
+    button:hover {
+      background-color: #2563eb;
+    }
+
+    ul {
+      padding-left: 1rem;
+      margin-bottom: 1rem;
+    }
+
+    ul li {
+      color: red;
+      font-size: 0.9rem;
+    }
+
+    /* ---------------- RESPONSIVE ---------------- */
+    @media (max-width: 500px) {
+      main {
+        margin: 1rem;
+        padding: 1rem;
+      }
+
+      h1 {
+        font-size: 1.2rem;
+      }
+
+      button {
+        padding: 0.6rem;
+        font-size: 0.9rem;
+      }
+    }
+  </style>
 </head>
 <body>
-  <h1>Register Owner (First User)</h1>
-  {% if errors %}
-    <ul style="color:red;">
-      {% for field, error_list in errors.items %}
-        <li>{{ field }}: {{ error_list|join:", " }}</li>
-      {% endfor %}
-    </ul>
-  {% endif %}
-  <form method="post">
-    {% csrf_token %}
-    <label>Username: <input type="text" name="username" required></label><br>
-    <label>Email: <input type="email" name="email" required></label><br>
-    <label>Password: <input type="password" name="password" required></label><br>
-    <label>Confirm Password: <input type="password" name="password2" required></label><br>
-    <button type="submit">Register Owner</button>
-  </form>
+  <header>Toolbox Management System</header>
+  <main>
+    <h1>Register Owner (First User)</h1>
+
+    {% if errors %}
+      <ul>
+        {% for field, error in errors.items %}
+          <li>{{ field }}: {{ error }}</li>
+        {% endfor %}
+      </ul>
+    {% endif %}
+
+    <form method="post">
+      {% csrf_token %}
+      <label>Username: <input type="text" name="username" required></label>
+      <label>Email: <input type="email" name="email" required></label>
+      <label>Password: <input type="password" name="password" required></label>
+      <label>Confirm Password: <input type="password" name="password2" required></label>
+      <button type="submit">Register Owner</button>
+    </form>
+  </main>
 </body>
 </html>

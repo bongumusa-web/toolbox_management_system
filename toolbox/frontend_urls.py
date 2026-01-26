@@ -6,8 +6,12 @@ from .views import (
     logout_view, tool_management, admin_register,reset_password, reset_password_invalid
 )
 
+from .views import owner_register
+
 urlpatterns = [
-    path('', index, name='index'),
+    #path('', index, name='index'),
+    #path('', owner_register, name='superuser-registration-html'),
+    path('', owner_register, name='owner-register'),
     path('index.html', index, name='index-html'),
     path('login.html', login_view, name='login-html'),
     path('register.html', register, name='register-html'),
@@ -32,4 +36,6 @@ urlpatterns = [
 
     # ✅ OWNER ONLY – Admin registration
     path('admin_register.html', admin_register, name='admin-register-html'),
+
+    
 ]

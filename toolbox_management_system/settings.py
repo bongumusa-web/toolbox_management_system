@@ -159,13 +159,5 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'\
 
 
 
-# --------------------------------------------------
-# RENDER AUTO SUPERUSER (NO SHELL REQUIRED)
-# --------------------------------------------------
-if os.environ.get("RENDER") == "true":
-    try:
-        from django.core.management import call_command
-        call_command("create_default_superuser")
-    except Exception as e:
-        print("Superuser creation skipped:", e)
+
 
