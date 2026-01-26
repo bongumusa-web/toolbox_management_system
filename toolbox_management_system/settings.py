@@ -25,11 +25,11 @@ DEBUG = os.environ.get("DEBUG", "False") == "True"
 ALLOWED_HOSTS = [
     "127.0.0.1",
     "localhost",
-    ".railway.app",
+    ".onrender.com",
 ]
 
 CSRF_TRUSTED_ORIGINS = [
-    "https://*.railway.app",
+    "https://*.onrender.com",
 ]
 
 # --------------------------------------------------
@@ -155,4 +155,17 @@ EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
 # --------------------------------------------------
 # DEFAULT PRIMARY KEY
 # --------------------------------------------------
-DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
+DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'\
+
+
+
+# --------------------------------------------------
+# RENDER AUTO SUPERUSER (NO SHELL REQUIRED)
+# --------------------------------------------------
+if os.environ.get("RENDER") == "true":
+    try:
+        from django.core.management import call_command
+        call_command("create_default_superuser")
+    except Exception as e:
+        print("Superuser creation skipped:", e)
+
